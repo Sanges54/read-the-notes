@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DopiaChiave — Sol & Basso</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg: #0e0c1a;
+  --surface: #16132a;
+  --card: #1e1a35;
+  --border: #2e2850;
+  --sol: #f5a623;
+  --bass: #4fc3f7;
+  --correct: #69d99a;
+  --wrong: #ff6b6b;
+  --text: #e8e4f8;
+  --muted: #7b75a0;
+  --gold: #f5a623;
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  overflow-x: hidden;
+}
+
+/* Animated bg stars */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 15% 20%, rgba(245,166,35,.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 10%, rgba(79,195,247,.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 40% 80%, rgba(245,166,35,.2) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 60%, rgba(79,195,247,.25) 0%, transparent 100%),
+    radial-gradient(2px 2px at 55% 45%, rgba(255,255,255,.1) 0%, transparent 100%);
+  pointer-events: none; z-index: 0;
+}
+
+header {
+  width: 100%; padding: 1.2rem 1.5rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; gap: 1rem;
+  position: relative; z-index: 1;
+}
+
+.logo {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(1.8rem,5vw,2.8rem);
+  font-weight: 900; line-height: 1;
+  letter-spacing: -0.03em;
+}
+.logo .sol-c { color: var(--sol); }
+.logo .bas-c { color: var(--bass); }
+
+.subtitle { font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-top: 0.2rem; }
+
+/* Score bar */
+.score-bar {
+  width: 100%; padding: 0.5rem 1rem;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap;
+  font-size: 0.6rem; letter-spacing: 0.1em; position: relative; z-index: 1;
+}
+.si { display: flex; gap: 0.3rem; align-items: center; color: var(--muted); }
+.sv { color: var(--gold); font-size: 0.9rem; font-weight: 700; }
+
+main {
+  flex: 1; width: 100%; max-width: 860px;
+  padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+  position: relative; z-index: 1;
+  padding-bottom: 200px;
+}
+
+/* Mode selector */
+.mode-row { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; width: 100%; }
+.mode-btn {
+  padding: 0.4rem 1rem; font-family: 'Space Mono', monospace; font-size: 0.58rem;
+  letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 20px;
+  background: transparent; color: var(--muted); transition: all .2s;
+}
+.mode-btn:hover { border-color: var(--sol); color: var(--text); }
+.mode-btn.active-sol { background: var(--sol); border-color: var(--sol); color: #0e0c1a; font-weight: 700; }
+.mode-btn.active-bass { background: var(--bass); border-color: var(--bass); color: #0e0c1a; font-weight: 700; }
+.mode-btn.active-both {
+  background: linear-gradient(90deg, var(--sol), var(--bass));
+  border: none; color: #0e0c1a; font-weight: 700;
+}
+
+/* Staff card */
+.staff-card {
+  width: 100%; background: var(--card);
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.2rem 0.8rem 0.8rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  position: relative; overflow: hidden;
+}
+.staff-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(245,166,35,.03) 0%, rgba(79,195,247,.03) 100%);
+  pointer-events: none;
+}
+
+.clef-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 0.2rem 0.6rem; border-radius: 20px; margin-bottom: 0.8rem;
+}
+.clef-badge.sol { background: rgba(245,166,35,.15); color: var(--sol); border: 1px solid rgba(245,166,35,.3); }
+.clef-badge.bass { background: rgba(79,195,247,.15); color: var(--bass); border: 1px solid rgba(79,195,247,.3); }
+
+#staff-svg { display: block; width: 100%; max-width: 600px; margin: 0 auto; overflow: visible; }
+
+/* Feedback */
+.feedback {
+  font-family: 'Fraunces', serif; font-size: clamp(1rem,3vw,1.4rem); font-weight: 700;
+  text-align: center; min-height: 2rem; display: flex; align-items: center; justify-content: center;
+  transition: all .25s;
+}
+.feedback.correct { color: var(--correct); }
+.feedback.wrong   { color: var(--wrong); }
+.feedback.hint    { color: var(--muted); font-family: 'Space Mono',monospace; font-size: .7rem; letter-spacing:.05em; }
+
+/* Progress */
+.prog-wrap { width: 100%; }
+.prog-bg { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.prog-bar { height: 100%; border-radius: 2px; transition: width .3s ease; background: linear-gradient(90deg, var(--sol), var(--bass)); }
+.prog-label { font-size: 0.52rem; letter-spacing: .08em; text-align: right; color: var(--muted); margin-top: .15rem; }
+
+/* Note name reveal */
+.note-reveal {
+  font-family: 'Fraunces', serif; font-style: italic; font-size: clamp(3rem,10vw,5rem);
+  font-weight: 900; text-align: center; line-height: 1; letter-spacing: -0.02em;
+  opacity: 0; transform: scale(0.7); transition: all .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none; height: 0; overflow: hidden;
+}
+.note-reveal.show {
+  opacity: 1; transform: scale(1); height: auto;
+}
+.note-reveal.sol-note { color: var(--sol); }
+.note-reveal.bass-note { color: var(--bass); }
+
+/* Range filter */
+.range-row { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; width: 100%; }
+.range-btn {
+  padding: 0.3rem 0.7rem; font-family: 'Space Mono', monospace; font-size: 0.55rem;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: transparent; color: var(--muted); transition: all .15s;
+}
+.range-btn.active { border-color: var(--sol); color: var(--text); background: rgba(245,166,35,.1); }
+
+/* Streak */
+.streak-row { display: flex; gap: .25rem; justify-content: center; }
+.s-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .2s; }
+.s-dot.lit { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+
+/* Fixed bottom quiz panel */
+.fixed-panel {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 0.8rem 0.9rem;
+  z-index: 100;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+}
+
+.note-btns {
+  display: grid; grid-template-columns: repeat(7,1fr); gap: 0.4rem;
+  width: 100%; max-width: 680px;
+}
+.n-btn {
+  height: 52px; border: 1px solid var(--border); background: var(--card);
+  font-family: 'Fraunces', serif; font-size: clamp(.9rem,2.5vw,1.15rem); font-weight: 700;
+  cursor: pointer; border-radius: 8px; color: var(--text);
+  transition: all .12s; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+}
+.n-btn .sub { font-size: .38rem; font-family: 'Space Mono', monospace; color: var(--muted); margin-top: 1px; letter-spacing: .03em; }
+.n-btn:hover { border-color: var(--sol); background: rgba(245,166,35,.08); transform: translateY(-2px); }
+.n-btn:active { transform: scale(.94); }
+.n-btn:disabled { cursor: default; }
+.n-btn.flash-correct { background: rgba(105,217,154,.15); border-color: var(--correct); color: var(--correct); }
+.n-btn.flash-wrong   { background: rgba(255,107,107,.15); border-color: var(--wrong);   color: var(--wrong); }
+
+/* Wrong overlay */
+.wrong-overlay {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface); border-top: 2px solid var(--wrong);
+  padding: 1rem; z-index: 200;
+  display: none; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center;
+}
+.wrong-overlay.show { display: flex; }
+.wo-title { font-family:'Fraunces',serif; font-size:1.2rem; font-weight:700; color:var(--wrong); }
+.wo-sub { font-size:.6rem; color:var(--muted); }
+.wo-btn {
+  background: var(--wrong); color: white; border: none;
+  font-family: 'Space Mono',monospace; font-size:.6rem; letter-spacing:.15em; text-transform:uppercase;
+  padding: .6rem 1.8rem; cursor: pointer; border-radius: 6px; font-weight:700;
+}
+
+/* Completed */
+.completed {
+  display:none; font-family:'Fraunces',serif; font-style:italic; font-size:1.6rem;
+  font-weight:900; text-align:center; color:var(--correct);
+  animation: fadeIn .5s ease;
+}
+.completed.show { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* Ctrl */
+.ctrl-row { display:flex; gap:.5rem; flex-wrap:wrap; justify-content:center; }
+.ctrl-btn {
+  padding:.35rem .8rem; font-family:'Space Mono',monospace; font-size:.55rem;
+  letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+  border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--muted);
+  transition:all .15s;
+}
+.ctrl-btn:hover { border-color:var(--sol); color:var(--text); }
+
+/* Confetti burst on correct */
+@keyframes burst { 0%{opacity:1;transform:translate(0,0) scale(1)} 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)} }
+.confetti { position:fixed; width:6px; height:6px; border-radius:50%; pointer-events:none; z-index:1000; animation:burst .6s ease-out forwards; }
+
+@media(max-width:480px) { .note-btns { grid-template-columns:repeat(4,1fr); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Doppia<span class="sol-c">𝄞</span><span class="bas-c">𝄢</span></div>
+    <div class="subtitle">Chiave di Sol · Chiave di Basso · Tagli Addizionali</div>
+  </div>
+</header>
+
+<div class="score-bar">
+  <div class="si">Corrette <span class="sv" id="sc-ok">0</span></div>
+  <div class="si">Errate <span class="sv" id="sc-err">0</span></div>
+  <div class="si">Precisione <span class="sv" id="sc-pct">—</span></div>
+  <div class="si">Serie <span class="sv" id="sc-streak">0</span></div>
+</div>
+
+<main>
+
+  <!-- Mode -->
+  <div class="mode-row">
+    <button class="mode-btn active-sol" id="m-sol"  onclick="setMode('sol')">𝄞 Chiave di Sol</button>
+    <button class="mode-btn" id="m-bass" onclick="setMode('bass')">𝄢 Chiave di Basso</button>
+    <button class="mode-btn" id="m-both" onclick="setMode('both')">⚡ Entrambe</button>
+  </div>
+
+  <!-- Range -->
+  <div class="range-row">
+    <button class="range-btn active" id="r-base" onclick="setRange('base')">Base (senza tagli)</button>
+    <button class="range-btn" id="r-ledger" onclick="setRange('ledger')">Con tagli addizionali</button>
+    <button class="range-btn" id="r-all" onclick="setRange('all')">Tutto</button>
+  </div>
+
+  <!-- Staff -->
+  <div class="staff-card">
+    <div class="clef-badge sol" id="clef-badge">𝄞 Chiave di Sol</div>
+    <svg id="staff-svg" viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="prog-wrap">
+    <div class="prog-bg"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
+    <div class="prog-label" id="prog-label">—</div>
+  </div>
+
+  <div class="note-reveal" id="note-reveal">—</div>
+
+  <div class="feedback hint" id="feedback">Quale nota è evidenziata?</div>
+
+  <div class="streak-row" id="streak-row"></div>
+
+  <div class="completed" id="completed">🎉 Perfetto! Serie completata!</div>
+
+  <div class="ctrl-row">
+    <button class="ctrl-btn" onclick="restart()">⟳ Ricomincia</button>
+    <button class="ctrl-btn" onclick="skipNote()">⤭ Salta</button>
+  </div>
+
+</main>
+
+<!-- Fixed note buttons -->
+<div class="fixed-panel" id="fixed-panel">
+  <div class="note-btns" id="note-btns"></div>
+</div>
+
+<!-- Wrong overlay -->
+<div class="wrong-overlay" id="wrong-overlay">
+  <div class="wo-title" id="wo-title">✗ Era —</div>
+  <div class="wo-sub" id="wo-sub">Studia questa nota e riprova!</div>
+  <button class="wo-btn" onclick="doRestart()">⟳ Riparti dall'inizio</button>
+</div>
+
+<script>
+// ─── Audio ────────────────────────────────────────────────────
+let ac=null, soundOn=true;
+function getAC(){ if(!ac) ac=new(window.AudioContext||window.webkitAudioContext)(); return ac; }
+const FREQ={
+  // Note gravi basse
+  A1:55,B1:61.74,
+  C2:65.41,D2:73.42,E2:82.41,F2:87.31,G2:98,A2:110,B2:123.47,
+  C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196,A3:220,B3:246.94,
+  C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,
+  C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,
+  C6:1046.5,D6:1174.66,E6:1318.51
+};
+function playTone(fk,ok){
+  if(!soundOn||!fk) return;
+  try{
+    const ctx=getAC(); if(ctx.state==='suspended') ctx.resume();
+    const t=ctx.currentTime, f=FREQ[fk]||440;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    if(ok){ o.type='sine'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.22,t+.03); g.gain.exponentialRampToValueAtTime(0.001,t+.55); }
+    else  { o.type='sawtooth'; o.frequency.setValueAtTime(f*.8,t); o.frequency.exponentialRampToValueAtTime(f*.5,t+.25); g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+.28); }
+    o.start(t); o.stop(t+.6);
+  }catch(e){}
+}
+
+// ─── Note definitions ─────────────────────────────────────────
+// step: diatonic step from the clef reference
+// For treble clef: step=0 → C4 (ledger below), step=2→E4 (1st line), ..., step=12→B5 (ledger above)
+// For bass clef:   step=0 → E2 (1st line), step=12→A4 (ledger above). We'll use absolute pitch + map.
+
+// TREBLE CLEF — step from C4 (middle C = 0, ledger below)
+// Lines: E4(2), G4(4), B4(6), D5(8), F5(10)
+// Ledger below: C4(0), B3(-1), A3(-2), G3(-3), F3(-4), E3(-5), D3(-6)
+// Ledger above: G5(11), A5(12), B5(13), C6(14), D6(15), E6(16)
+const TREBLE = [
+  // Tagli sotto — estesi
+  {fk:'D3', sol:'Re3', step:-6, ledger:true},
+  {fk:'E3', sol:'Mi3', step:-5, ledger:true},
+  {fk:'F3', sol:'Fa3', step:-4, ledger:true},
+  {fk:'G3', sol:'Sol3',step:-3, ledger:true},
+  {fk:'A3', sol:'La3', step:-2, ledger:true},
+  {fk:'B3', sol:'Si3', step:-1, ledger:true},
+  // Sul rigo (Do4 ha taglio addizionale)
+  {fk:'C4', sol:'Do4', step:0,  ledger:true},
+  {fk:'D4', sol:'Re4', step:1,  ledger:false},
+  {fk:'E4', sol:'Mi4', step:2,  ledger:false},
+  {fk:'F4', sol:'Fa4', step:3,  ledger:false},
+  {fk:'G4', sol:'Sol4',step:4,  ledger:false},
+  {fk:'A4', sol:'La4', step:5,  ledger:false},
+  {fk:'B4', sol:'Si4', step:6,  ledger:false},
+  {fk:'C5', sol:'Do5', step:7,  ledger:false},
+  {fk:'D5', sol:'Re5', step:8,  ledger:false},
+  {fk:'E5', sol:'Mi5', step:9,  ledger:false},
+  {fk:'F5', sol:'Fa5', step:10, ledger:false},
+  // Tagli sopra — estesi
+  {fk:'G5', sol:'Sol5',step:11, ledger:true},
+  {fk:'A5', sol:'La5', step:12, ledger:true},
+  {fk:'B5', sol:'Si5', step:13, ledger:true},
+  {fk:'C6', sol:'Do6', step:14, ledger:true},
+  {fk:'D6', sol:'Re6', step:15, ledger:true},
+  {fk:'E6', sol:'Mi6', step:16, ledger:true},
+];
+
+// BASS CLEF — step from B1 (step=-1), F2=0 (1st line)
+// Lines: G2(1), B2(3), D3(5), F3(7), A3(9) → actually:
+// Lines: G2, B2, D3, F3, A3
+// Step ref: let's use step where 0=F2 (bottom line)
+// Lines: F2(0), A2(2), C3(4), E3(6), G3(8)
+// Spaces: G2(1), B2(3), D3(5), F3(7)
+// Ledger below: E2(-1), D2(-2), C2(-3)
+// Ledger above: B3(9 already last line... wait:
+// Bass lines from bottom: G2, B2, D3, F3, A3
+// Let's use step=0 for E2 (first ledger below), step=2=G2 (line 1)...
+// Actually simplest: step from G2=0 (first line)
+// G2=0(line), A2=1(space), B2=2(line), C3=3(space), D3=4(line), E3=5(space), F3=6(line), G3=7(space), A3=8(line=5th)
+// Ledger below: F2=-1, E2=-2, D2=-3, C2=-4
+// Ledger above: B3=9, C4=10, D4=11, E4=12
+
+// BASS CLEF — step from G2=0 (prima linea)
+// Lines: G2(0), B2(2), D3(4), F3(6), A3(8)
+// Ledger below: F2(-1), E2(-2), D2(-3), C2(-4), B1(-5), A1(-6)
+// Ledger above: B3(9), C4(10), D4(11), E4(12), F4(13), G4(14)
+const BASS = [
+  // Tagli sotto — estesi
+  {fk:'A1', sol:'La1', step:-6, ledger:true},
+  {fk:'B1', sol:'Si1', step:-5, ledger:true},
+  {fk:'C2', sol:'Do2', step:-4, ledger:true},
+  {fk:'D2', sol:'Re2', step:-3, ledger:true},
+  {fk:'E2', sol:'Mi2', step:-2, ledger:true},
+  {fk:'F2', sol:'Fa2', step:-1, ledger:true},
+  // Sul rigo
+  {fk:'G2', sol:'Sol2',step:0,  ledger:false},
+  {fk:'A2', sol:'La2', step:1,  ledger:false},
+  {fk:'B2', sol:'Si2', step:2,  ledger:false},
+  {fk:'C3', sol:'Do3', step:3,  ledger:false},
+  {fk:'D3', sol:'Re3', step:4,  ledger:false},
+  {fk:'E3', sol:'Mi3', step:5,  ledger:false},
+  {fk:'F3', sol:'Fa3', step:6,  ledger:false},
+  {fk:'G3', sol:'Sol3',step:7,  ledger:false},
+  {fk:'A3', sol:'La3', step:8,  ledger:false},
+  // Tagli sopra — estesi
+  {fk:'B3', sol:'Si3', step:9,  ledger:true},
+  {fk:'C4', sol:'Do4', step:10, ledger:true},
+  {fk:'D4', sol:'Re4', step:11, ledger:true},
+  {fk:'E4', sol:'Mi4', step:12, ledger:true},
+  {fk:'F4', sol:'Fa4', step:13, ledger:true},
+  {fk:'G4', sol:'Sol4',step:14, ledger:true},
+];
+
+// ─── State ────────────────────────────────────────────────────
+let mode = 'sol';       // 'sol' | 'bass' | 'both'
+let rangeKey = 'base';
+let pool = [];
+let currentNote = null;
+let correct=0, wrong=0, streak=0, answered=false;
+const STREAK_MAX = 12;
+
+// ─── Range filters ────────────────────────────────────────────
+function buildPool(){
+  let t=[], b=[];
+  if(rangeKey==='base'){
+    t = TREBLE.filter(n=>!n.ledger);
+    b = BASS.filter(n=>!n.ledger);
+  } else if(rangeKey==='ledger'){
+    t = TREBLE.filter(n=>n.ledger);
+    b = BASS.filter(n=>n.ledger);
+  } else {
+    t = TREBLE; b = BASS;
+  }
+  if(mode==='sol')  pool=t.map(n=>({...n,clef:'sol'}));
+  else if(mode==='bass') pool=b.map(n=>({...n,clef:'bass'}));
+  else pool=[...t.map(n=>({...n,clef:'sol'})), ...b.map(n=>({...n,clef:'bass'}))];
+  if(!pool.length) pool=(mode==='bass'?BASS:TREBLE).map(n=>({...n,clef:mode==='bass'?'bass':'sol'}));
+}
+
+function setMode(m){
+  mode=m;
+  ['sol','bass','both'].forEach(k=>{
+    const b=document.getElementById('m-'+k);
+    b.className='mode-btn'+(m===k?' active-'+(k==='both'?'both':k):'');
+  });
+  restart();
+}
+
+function setRange(r){
+  rangeKey=r;
+  ['base','ledger','all'].forEach(k=>document.getElementById('r-'+k).classList.toggle('active',k===r));
+  restart();
+}
+
+// ─── SVG drawing ──────────────────────────────────────────────
+const STEP_H = 9;
+// Treble: line positions for steps 2,4,6,8,10 (E4,G4,B4,D5,F5)
+// We anchor: step=0 (C4) at Y=150, each step = 9px upward
+const T_BASE_Y = 175;
+// Bass: line positions for steps 0,2,4,6,8 (G2,B2,D3,F3,A3)
+// Anchor: step=0 (G2) at Y=130
+const B_BASE_Y = 155;
+
+const LX0=115, LX1=520;
+const svg=document.getElementById('staff-svg');
+
+function mkS(tag,a){ const e=document.createElementNS('http://www.w3.org/2000/svg',tag); Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v)); return e; }
+
+function tY(step){ return T_BASE_Y - step*STEP_H; }  // treble
+function bY(step){ return B_BASE_Y - step*STEP_H; }  // bass
+
+function drawStaff(note){
+  svg.innerHTML='';
+  const isBass = note.clef==='bass';
+  const color = isBass ? 'var(--bass)' : 'var(--sol)';
+  const lc = '#a09acd';
+  const step = note.step;
+  const nx = 315;
+
+  if(isBass){
+    // 5 staff lines at steps 0,2,4,6,8
+    [0,2,4,6,8].forEach(s=>{
+      svg.appendChild(mkS('line',{x1:LX0,y1:bY(s),x2:LX1,y2:bY(s),stroke:lc,'stroke-width':'1.7','stroke-linecap':'round'}));
+    });
+    // Bass clef
+    const cl=mkS('text',{x:55,y:bY(6)+4,'font-family':'serif','font-size':'80',fill:lc,'text-anchor':'middle','dominant-baseline':'auto'});
+    cl.textContent='𝄢'; svg.appendChild(cl);
+
+    // Ledger lines below staff (step < 0): draw on even steps
+    if(step<0){
+      for(let s=-1; s>=step; s-=1){
+        if(s%2!==0) continue; // only on line positions (even = line for bass)
+        svg.appendChild(mkS('line',{x1:nx-22,y1:bY(s),x2:nx+22,y2:bY(s),stroke:lc,'stroke-width':'1.7'}));
+      }
+      // If note sits on odd step (space), still draw the ledger lines around it
+      if(step%2!==0){
+        for(let s=-2; s>step; s-=2)
+          svg.appendChild(mkS('line',{x1:nx-22,y1:bY(s),x2:nx+22,y2:bY(s),stroke:lc,'stroke-width':'1.7'}));
+      }
+    }
+    // Ledger lines above staff (step > 8): draw on even steps
+    if(step>8){
+      for(let s=10; s<=step; s+=2)
+        svg.appendChild(mkS('line',{x1:nx-22,y1:bY(s),x2:nx+22,y2:bY(s),stroke:lc,'stroke-width':'1.7'}));
+      if(step%2!==0){
+        for(let s=10; s<step; s+=2)
+          svg.appendChild(mkS('line',{x1:nx-22,y1:bY(s),x2:nx+22,y2:bY(s),stroke:lc,'stroke-width':'1.7'}));
+      }
+    }
+
+    const ny=bY(step);
+    drawNoteHead(nx,ny,color);
+    const up=step<4, sx=up?nx+12:nx-12;
+    svg.appendChild(mkS('line',{x1:sx,y1:ny+(up?-5:5),x2:sx,y2:ny+(up?-50:50),stroke:color,'stroke-width':'2.2','stroke-linecap':'round'}));
+
+  } else {
+    // Treble clef — 5 staff lines at steps 2,4,6,8,10
+    [2,4,6,8,10].forEach(s=>{
+      svg.appendChild(mkS('line',{x1:LX0,y1:tY(s),x2:LX1,y2:tY(s),stroke:lc,'stroke-width':'1.7','stroke-linecap':'round'}));
+    });
+    const cl=mkS('text',{x:55,y:tY(4)+12,'font-family':'serif','font-size':'90',fill:lc,'text-anchor':'middle','dominant-baseline':'auto'});
+    cl.textContent='𝄞'; svg.appendChild(cl);
+
+    // Ledger lines below (step <= 0): C4=0, B3=-1, A3=-2, ...
+    if(step<=0){
+      for(let s=0; s>=step; s-=2)
+        svg.appendChild(mkS('line',{x1:nx-22,y1:tY(s),x2:nx+22,y2:tY(s),stroke:lc,'stroke-width':'1.7'}));
+      if(step%2!==0){ // odd = space, draw lines on both sides
+        for(let s=0; s>step; s-=2)
+          svg.appendChild(mkS('line',{x1:nx-22,y1:tY(s),x2:nx+22,y2:tY(s),stroke:lc,'stroke-width':'1.7'}));
+      }
+    }
+    // Ledger lines above (step >= 11)
+    if(step>=11){
+      for(let s=12; s<=step; s+=2)
+        svg.appendChild(mkS('line',{x1:nx-22,y1:tY(s),x2:nx+22,y2:tY(s),stroke:lc,'stroke-width':'1.7'}));
+      if(step%2!==0){
+        for(let s=12; s<step; s+=2)
+          svg.appendChild(mkS('line',{x1:nx-22,y1:tY(s),x2:nx+22,y2:tY(s),stroke:lc,'stroke-width':'1.7'}));
+      }
+    }
+
+    const ny=tY(step);
+    drawNoteHead(nx,ny,color);
+    const up=step<5, sx=up?nx+12:nx-12;
+    svg.appendChild(mkS('line',{x1:sx,y1:ny+(up?-5:5),x2:sx,y2:ny+(up?-50:50),stroke:color,'stroke-width':'2.2','stroke-linecap':'round'}));
+  }
+
+  // Ghost ? watermark
+  const ghost=mkS('text',{x:480,y:isBass?bY(4):tY(4),'font-family':'Fraunces, serif','font-size':'42','font-weight':'900','font-style':'italic',fill:'rgba(255,255,255,0.04)','text-anchor':'middle','dominant-baseline':'middle'});
+  ghost.textContent='?'; svg.appendChild(ghost);
+}
+
+function drawNoteHead(nx,ny,col){
+  svg.appendChild(mkS('ellipse',{cx:nx,cy:ny,rx:13,ry:9,fill:col,transform:`rotate(-15,${nx},${ny})`}));
+  // Glow
+  svg.appendChild(mkS('ellipse',{cx:nx,cy:ny,rx:20,ry:14,fill:col,opacity:'0.12',transform:`rotate(-15,${nx},${ny})`}));
+}
+
+// ─── UI ───────────────────────────────────────────────────────
+function buildNoteButtons(){
+  const g=document.getElementById('note-btns'); g.innerHTML='';
+  const labels=[{k:'C',l:'Do'},{k:'D',l:'Re'},{k:'E',l:'Mi'},{k:'F',l:'Fa'},{k:'G',l:'Sol'},{k:'A',l:'La'},{k:'B',l:'Si'}];
+  labels.forEach(n=>{
+    const b=document.createElement('button'); b.className='n-btn'; b.dataset.note=n.k;
+    b.innerHTML=`${n.l}<span class="sub">${n.k}</span>`;
+    b.onclick=()=>checkAnswer(n.k,b);
+    g.appendChild(b);
+  });
+}
+
+function buildStreakBar(){
+  const r=document.getElementById('streak-row'); r.innerHTML='';
+  for(let i=0;i<STREAK_MAX;i++){const d=document.createElement('div');d.className='s-dot';d.id='sd'+i;r.appendChild(d);}
+}
+function updateStreakBar(){ for(let i=0;i<STREAK_MAX;i++) document.getElementById('sd'+i)?.classList.toggle('lit',i<streak); }
+
+// ─── Game ─────────────────────────────────────────────────────
+const BASE_LETTER = {C:'C',D:'D',E:'E',F:'F',G:'G',A:'A',B:'B'};
+
+function pickNote(){
+  let n;
+  do { n=pool[Math.floor(Math.random()*pool.length)]; }
+  while(n===currentNote && pool.length>1);
+  return n;
+}
+
+function showNote(){
+  currentNote=pickNote();
+  answered=false;
+  // Reset buttons
+  document.querySelectorAll('.n-btn').forEach(b=>{ b.classList.remove('flash-correct','flash-wrong'); b.disabled=false; });
+  // Update clef badge
+  const badge=document.getElementById('clef-badge');
+  badge.className='clef-badge '+(currentNote.clef==='bass'?'bass':'sol');
+  badge.textContent=currentNote.clef==='bass'?'𝄢 Chiave di Basso':'𝄞 Chiave di Sol';
+  // Hide reveal
+  const rev=document.getElementById('note-reveal');
+  rev.classList.remove('show'); rev.textContent='';
+  // Draw
+  drawStaff(currentNote);
+  updateProgress();
+}
+
+function checkAnswer(letter,btn){
+  if(answered) return;
+  // Extract base letter from sol name (e.g. 'Sol4' → 'G', 'La3' → 'A')
+  const solName=currentNote.sol; // e.g. "Sol4"
+  const map={Do:'C',Re:'D',Mi:'E',Fa:'F',Sol:'G',La:'A',Si:'B'};
+  const correctLetter = map[solName.replace(/\d/,'').replace(/[♯♭]/,'')]||'C';
+  const ok = letter===correctLetter;
+
+  answered=true;
+  disableAll();
+
+  if(ok){
+    correct++; streak=Math.min(streak+1,STREAK_MAX);
+    btn.classList.add('flash-correct');
+    playTone(currentNote.fk,true);
+    // Show note name reveal
+    const rev=document.getElementById('note-reveal');
+    rev.textContent=currentNote.sol;
+    rev.className='note-reveal show '+(currentNote.clef==='bass'?'bass-note':'sol-note');
+    updateScore(); updateStreakBar();
+    spawnConfetti(btn);
+    setTimeout(()=>{ rev.classList.remove('show'); showNote(); }, 600);
+  } else {
+    wrong++; streak=0;
+    btn.classList.add('flash-wrong');
+    // Show correct
+    document.querySelectorAll('.n-btn').forEach(b=>{ if(b.dataset.note===correctLetter) b.classList.add('flash-correct'); });
+    playTone(currentNote.fk,false);
+    document.getElementById('wo-title').textContent=`✗ Era ${currentNote.sol}`;
+    document.getElementById('wo-sub').textContent=`Chiave di ${currentNote.clef==='bass'?'Basso':'Sol'} · Studia bene questa posizione!`;
+    document.getElementById('wrong-overlay').classList.add('show');
+    updateScore(); updateStreakBar();
+  }
+}
+
+function disableAll(){ document.querySelectorAll('.n-btn').forEach(b=>b.disabled=true); }
+
+function spawnConfetti(btn){
+  const rect=btn.getBoundingClientRect();
+  const colors=['#f5a623','#4fc3f7','#69d99a','#f7c59f','#fff'];
+  for(let i=0;i<8;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.setProperty('--tx',(Math.random()*120-60)+'px');
+    c.style.setProperty('--ty',(Math.random()*-80-20)+'px');
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.left=(rect.left+rect.width/2)+'px';
+    c.style.top=(rect.top+rect.height/2)+'px';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),700);
+  }
+}
+
+function skipNote(){
+  if(pool.length<2) return;
+  wrong++; streak=0; updateScore(); updateStreakBar();
+  showNote();
+}
+
+function restart(){
+  correct=0; wrong=0; streak=0; answered=false; currentNote=null;
+  document.getElementById('completed').classList.remove('show');
+  document.getElementById('wrong-overlay').classList.remove('show');
+  document.getElementById('note-reveal').classList.remove('show');
+  const rev=document.getElementById('note-reveal'); rev.textContent='';
+  updateScore(); updateStreakBar();
+  buildPool(); buildNoteButtons(); buildStreakBar();
+  showNote();
+}
+
+function doRestart(){
+  document.getElementById('wrong-overlay').classList.remove('show');
+  restart();
+}
+
+function updateScore(){
+  document.getElementById('sc-ok').textContent=correct;
+  document.getElementById('sc-err').textContent=wrong;
+  const t=correct+wrong;
+  document.getElementById('sc-pct').textContent=t>0?Math.round(correct/t*100)+'%':'—';
+  document.getElementById('sc-streak').textContent=streak;
+}
+
+function updateProgress(){
+  const total=pool.length;
+  const pct=Math.round(correct/Math.max(1,correct+wrong)*100);
+  document.getElementById('prog-bar').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=`${correct} corrette · ${pool.length} note nel pool`;
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+buildPool();
+buildNoteButtons();
+buildStreakBar();
+showNote();
+</script>
+</body>
+</html>
